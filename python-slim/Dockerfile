@@ -21,7 +21,7 @@
 # Debian releases: https://www.debian.org/releases/
 #
 ARG DEBIAN_RELEASE="trixie"
-ARG PYTHON_MINOR_VERSION="3.11"
+ARG PYTHON_MINOR_VERSION="3.12"
 FROM python:${PYTHON_MINOR_VERSION}-slim-${DEBIAN_RELEASE}
 
 LABEL authors="Denis Arnaud <denis.arnaud_fedora@m4x.org>, Gauthier Capouillez <gauthier.capouillez@decathlon.com>"
@@ -29,26 +29,23 @@ LABEL authors="Denis Arnaud <denis.arnaud_fedora@m4x.org>, Gauthier Capouillez <
 # https://docs.docker.com/reference/dockerfile/#understand-how-arg-and-from-interact
 ARG DEBIAN_RELEASE
 ARG PYTHON_MINOR_VERSION
-ARG PYTHON_MICRO_VERSION="3.11.14"
-ARG PYTHON_INSTALL_DIR="/usr/local"
-ARG GROUP_NAME="ubuntu"
-ARG USER_NAME="ubuntu"
-ARG USER_SHELL="/bin/bash"
-ARG USER_ID="1000"
 
 # Environment
 ENV container="docker"
 ENV HOMEADM="/root"
-ENV GROUP_NAME="${GROUP_NAME}"
-ENV USER_NAME="${USER_NAME}"
-ENV USER_SHELL="${USER_SHELL}"
-ENV USER_ID="${USER_ID}"
+ENV GROUP_NAME="ubuntu"
+ENV USER_NAME="ubuntu"
+ENV USER_SHELL="/bin/bash"
+ENV USER_ID="1000"
 ENV HOME="/home/${USER_NAME}"
+
 ENV PYTHON_MINOR_VERSION=${PYTHON_MINOR_VERSION}
-ENV PYTHON_MICRO_VERSION=${PYTHON_MICRO_VERSION}
+
+# Locales
 ENV LANGUAGE="en_US:en"
 ENV LANG="en_US.UTF-8"
-ENV LC_ALL="$LANG"
+ENV LANG4GEN="en_US.utf8"
+ENV LC_ALL="en_US.UTF-8"
 
 # Update the system
 RUN echo "Europe/Paris" > /etc/timezone
@@ -65,19 +62,13 @@ RUN apt-get -qq update && \
 
 # Generate the locales
 RUN sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen && \
-    printf '%s\n' LANG=$LANG LC_ALL=$LC_ALL LANGUAGE=$LANGUAGE > /etc/default/locale && \
+    printf '%s\n' LANG=$LANG LC_ALL=$LC_ALL LANGUAGE=$LANGUAGE \
+		   > /etc/default/locale && \
     locale-gen $LANG && \
     update-locale LANG=$LANG LANGUAGE=$LANGUAGE LC_ALL=$LC_ALL
 
 # Configure the time-zone
 RUN dpkg-reconfigure -f noninteractive tzdata
-
-# Keep upgrade to fix CVE-2025-6141 (ncurses) and CVE-2025-7709 (libsqlite3-0) vulnerabilities.
-# Note: The patched version of ncurses-bin may not be available in the repository yet.
-RUN echo "deb http://security.debian.org/debian-security trixie-security main" >> /etc/apt/sources.list && \
-    apt-get -qq update && \
-    apt-get upgrade -y --no-install-recommends -t trixie-security && \
-    apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 # yq, the YAML CLI utility like jq, for YAML (https://github.com/mikefarah/yq)
 RUN YQ_VER=$(curl -Ls https://api.github.com/repos/mikefarah/yq/releases/latest | grep 'tag_name' | cut -d'v' -f2,2 | cut -d'"' -f1,1) && \
