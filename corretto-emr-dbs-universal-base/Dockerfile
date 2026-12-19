@@ -137,9 +137,10 @@ RUN \
 	mv usql /usr/local/bin/usql && chmod +x /usr/local/bin/usql
 
 # Cloud helpers Shell scripts (https://github.com/cloud-helpers/k8s-job-wrappers)
-RUN KJW_VER=$(curl -Ls https://api.github.com/repos/cloud-helpers/k8s-job-wrappers/releases/latest | grep 'tag_name' | cut -d'v' -f2,2 | cut -d'"' -f1,1) && \
+ARG KJW_VER=0.0.7
+RUN \
 	echo "KJW_VER=${KJW_VER}" && \
-	curl -Ls \
+	curl -fLsS --retry 3 \
 	https://github.com/cloud-helpers/k8s-job-wrappers/archive/refs/tags/v${KJW_VER}.tar.gz -o k8s-job-wrappers.tar.gz && \
     tar zxf k8s-job-wrappers.tar.gz && rm -f k8s-job-wrappers.tar.gz && \
     mv -f k8s-job-wrappers-${KJW_VER} /usr/local/ && \
