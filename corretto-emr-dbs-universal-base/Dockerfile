@@ -127,10 +127,11 @@ RUN YQ_VER=$(curl -Ls https://api.github.com/repos/mikefarah/yq/releases/latest 
 	chmod +x /usr/local/bin/yq
 
 # usql, the universal CLI tool for databases (https://github.com/xo/usql)
-RUN USQL_VER=$(curl -Ls https://api.github.com/repos/xo/usql/releases/latest | grep 'tag_name' | cut -d'v' -f2,2 | cut -d'"' -f1,1) && \
+ARG USQL_VER=0.21.6
+RUN \
 	architecture=$(uname -m|sed 's/x86_/amd/'|sed 's/aarch/arm/') && \
 	echo "USQL_VER=${USQL_VER} - architecture=${architecture}" && \
-	curl -Ls \
+	curl -fLsS --retry 3 \
 	https://github.com/xo/usql/releases/download/v${USQL_VER}/usql-${USQL_VER}-linux-${architecture}.tar.bz2 -o usql.tar.bz2 && \
 	tar jxf usql.tar.bz2 && rm -f usql.tar.bz2 LICENSE && \
 	mv usql /usr/local/bin/usql && chmod +x /usr/local/bin/usql
